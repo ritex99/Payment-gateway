@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Pay by Card</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* small local styles to ensure the card form looks close to the screenshot */
+    .card-screen { width:360px; margin:24px auto; background:#fff; border-radius:12px; box-shadow:0 18px 40px rgba(20,30,60,0.06); overflow:hidden; }
+    .card-header { background:linear-gradient(135deg,#2b5cff,#1c3eff); color:#fff; padding:18px; text-align:left; }
+    .card-header h3 { margin:0 0 6px; font-size:18px; }
+    .card-body { padding:18px; }
+    .panel { background:#f7f8fb; border-radius:8px; padding:14px; border:1px solid #e9eefb; }
+    .form-row { margin-top:12px; display:flex; gap:12px; }
+    .form-row .col { flex:1; }
+    .label { font-size:13px; color:#6b7280; margin-bottom:6px; display:block; }
+    .card-input { width:100%; padding:12px 14px; border-radius:6px; border:1px solid #dfe8fb; font-size:16px; }
+    .card-number-wrapper { position:relative; }
+    .card-brand {
+      position:absolute; right:10px; top:50%; transform:translateY(-50%);
+      width:56px; height:32px; display:flex; align-items:center; justify-content:center; background:transparent;
+    }
+    .place-row { margin-top:18px; display:flex; justify-content:center; }
+    .tiny { font-size:12px; color:#6b7280; margin-top:8px; }
+    .error { color:#dc2626; font-size:13px; margin-top:8px; }
+  </style>
+</head>
+<body>
+
+<div class="card-screen">
+  <div class="card-header">
+    <h3>Pay securely using your credit card</h3>
+    <div style="font-size:13px;opacity:0.9">Global Payments — <img style="vertical-align:middle;height:18px;margin-left:8px" src="https://cdn-icons-png.flaticon.com/512/888/888701.png"></div>
+  </div>
+
+  <div class="card-body">
+    <div class="panel">
+      <label class="label">Card Number *</label>
+      <div class="card-number-wrapper">
+        <input id="cardNumber" class="card-input" placeholder="4263 9700 0000 5262" maxlength="23" />
+        <div id="brand" class="card-brand"><img id="brandImg" src="" alt="" style="height:24px;display:none"></div>
+      </div>
+
+      <div class="form-row">
+        <div class="col">
+          <label class="label">Expiration (MM/YY) *</label>
+          <input id="expiry" class="card-input" placeholder="MM / YY" maxlength="7" />
+        </div>
+        <div class="col" style="flex:0.7">
+          <label class="label">Card Security Code</label>
+          <input id="cvv" class="card-input" placeholder="123" maxlength="4" />
+        </div>
+      </div>
+    </div>
+
+    <div class="tiny">Your personal data will be used to process your order and for other purposes described in our privacy policy.</div>
+
+    <div class="place-row">
+      <button id="placeOrderBtn" onclick="placeOrder()">Place order</button>
+    </div>
+
+    <div id="err" class="error" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+/* helper to format card number with spaces */
+function formatCardNumber(v){
+  return v.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim();
+}
+
+/* detect brand from BIN (very naive) */
+function detectBrand(cardNumberDigits){
+  if (!cardNumberDigits) return '';
+  const first = cardNumberDigits.charAt(0);
+  if (first === '4') return 'visa';
+  if (first === '5') return 'mastercard';
+  if (first === '3') return 'amex';
+  if (cardNumberDigits.startsWith('6')) return 'discover';
+  return '';
+}
+
+document.getElementById('cardNumber').addEventListener('input', (e)=>{
+  const raw = e.target.value;
+  const formatted = formatCardNumber(raw);
+  e.target.value = formatted;
+  const digits = formatted.replace(/\s/g,'');
+  const brand = detectBrand(digits);
+  const brandImg = document.getElementById('brandImg');
+  if(brand === 'visa'){
+    brandImg.src = 'https://upload.wikimedia.org/wikipedia/commons/0/04/Visa.svg';
+    brandImg.style.display = 'block';
+  } else if(brand === 'mastercard'){
+    brandImg.src = 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg';
+    brandImg.style.display = 'block';
+  } else if(brand === 'amex'){
+    brandImg.src = 'https://upload.wikimedia.org/wikipedia/commons/3/30/American_Express_logo.svg';
+    brandImg.style.display = 'block';
+  } else if(brand === 'discover'){
+    brandImg.src = 'https://upload.wikimedia.org/wikipedia/commons/0/0c/Discover_Card_logo.svg';
+    brandImg.style.display = 'block';
+  } else {
+    brandImg.style.display = 'none';
+  }
+});
+
+/* expiry formatting MM / YY */
+document.getElementById('expiry').addEventListener('input', (e)=>{
+  let v = e.target.value.replace(/\s/g,'').replace(/[^0-9]/g,'');
+  if (v.length > 2) v = v.slice(0,2) + ' / ' + v.slice(2,4);
+  e.target.value = v;
+});
+
+/* simple validation */
+function validate(){
+  const card = document.getElementById('cardNumber').value.replace(/\s/g,'');
+  const expiry = document.getElementById('expiry').value.replace(/\s|\//g,'');
+  const cvv = document.getElementById('cvv').value;
+  const err = document.getElementById('err');
+  err.style.display = 'none';
+  if(!/^\d{12,19}$/.test(card)){ err.innerText = 'Enter a valid card number'; err.style.display='block'; return false; }
+  if(!/^\d{4}$/.test(expiry) || Number(expiry.slice(0,2)) < 1 || Number(expiry.slice(0,2)) > 12){ err.innerText = 'Enter a valid expiry (MMYY)'; err.style.display='block'; return false; }
+  if(!/^\d{3,4}$/.test(cvv)){ err.innerText = 'Enter a valid CVV'; err.style.display='block'; return false; }
+  return true;
+}
+
+/* read txId from querystring */
+function getParam(name){
+  const p = new URLSearchParams(window.location.search);
+  return p.get(name);
+}
+
+/* Place order: call /api/process/{txId} with card data */
+async function placeOrder(){
+  if(!validate()) return;
+  const txId = getParam('txId');
+  if(!txId){ document.getElementById('err').innerText = 'Transaction missing. Go back and try again.'; document.getElementById('err').style.display='block'; return; }
+
+  const payload = {
+    cardNumber: document.getElementById('cardNumber').value.replace(/\s/g,''),
+    expiry: document.getElementById('expiry').value,
+    cvv: document.getElementById('cvv').value
+  };
+
+  // show a small processing UI
+  const btn = document.getElementById('placeOrderBtn');
+  btn.disabled = true;
+  btn.innerText = 'Processing...';
+
+  try {
+    const resp = await fetch(`/api/process/${txId}`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const j = await resp.json();
+    if(j.status === 'SUCCESS' || j.status === 'SUCCESSFUL'){
+      window.location.href = 'success.html';
+    } else {
+      window.location.href = 'failure.html';
+    }
+  } catch (e){
+    document.getElementById('err').innerText = 'Network error. Try again.';
+    document.getElementById('err').style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerText = 'Place order';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Secure Checkout | Ritex Private Limited</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="bg-shape bg-1"></div>
+<div class="bg-shape bg-2"></div>
+
+<div class="page-wrapper">
+
+  <!-- BRAND -->
+  <div class="brand-header">
+    <div class="brand-logo">R</div>
+    <div class="brand-text">
+      <h1>Ritex Private Limited</h1>
+      <p>Secure Digital Payments</p>
+    </div>
+  </div>
+
+  <!-- SCREEN 1 -->
+  <div class="screen active" id="screen-1">
+    <div class="header">
+      <h3>Checkout</h3>
+      <p class="amount-label">Enter amount to pay</p>
+    </div>
+
+    <div class="content">
+      <label>Amount (₹)</label>
+      <input id="amount" type="number" min="1" value="6000">
+
+      <label style="margin-top:12px">Mobile number</label>
+      <div class="phone-row">
+        <select id="countryCode">
+          <option value="+91">+91</option>
+          <option value="+1">+1</option>
+        </select>
+        <input id="phone" type="tel" placeholder="9000900009">
+      </div>
+
+      <div id="screen1Error" class="error-text"></div>
+
+      <!-- IMPORTANT: NO onclick -->
+      <button id="proceedBtn">Proceed to Pay</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2 -->
+  <div class="screen" id="screen-2">
+    <div class="top-bar" id="backBtn">← Ritex Private Limited</div>
+
+    <div class="methods">
+      <div class="method-card active" data-method="NETBANKING">
+        <b>Netbanking</b>
+      </div>
+      <div class="method-card" data-method="CARD"><b>Card</b></div>
+      <div class="method-card" data-method="UPI"><b>UPI</b></div>
+      <div class="method-card" data-method="WALLET"><b>Wallet</b></div>
+      <div class="method-card" data-method="EMI"><b>EMI</b></div>
+      <div class="method-card" data-method="PAYLATER"><b>Pay Later</b></div>
+    </div>
+
+    <div class="bottom">
+      <span>₹ <span id="bottomAmountDisplay">6000</span></span>
+      <button id="payNowBtn">Pay Now</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- JS MUST LOAD LAST -->
+<script src="payment.js"></script>
+</body>
+</html>

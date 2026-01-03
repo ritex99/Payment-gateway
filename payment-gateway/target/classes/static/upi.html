@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>UPI — Pay</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- QR generator (small, widely used) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    /* small page-specific styles */
+    .upi-top { background: linear-gradient(135deg,#2b5cff,#1c3eff); color:#fff; padding:18px; display:flex; gap:12px; align-items:center; }
+    .upi-top .back { cursor:pointer; font-weight:700; font-size:18px; }
+    .upi-top .title { flex:1; font-size:16px; }
+    .amount-box { padding:16px; background:#fff; border-bottom:1px solid #eef3ff; display:flex; justify-content:space-between; align-items:center; }
+    .apps-grid { padding:14px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .app-tile { background:#fff; border:1px solid #eef3ff; border-radius:10px; padding:12px; text-align:center; cursor:pointer; transition:transform .14s, box-shadow .14s; display:flex; flex-direction:column; align-items:center; gap:8px; }
+    .app-tile:hover { transform:translateY(-6px); box-shadow:0 10px 30px rgba(20,30,60,0.06); }
+    .app-tile img { height:36px; object-fit:contain; }
+    .qr-row { padding:14px; }
+    .qr-box { display:flex; gap:18px; align-items:center; border:1px solid #eef3ff; padding:12px; border-radius:10px; background:#fff; }
+    .qr-actions { display:flex; gap:8px; margin-top:10px; }
+    .muted { color:#6b7280; font-size:13px; margin-top:8px; }
+    .copy-btn { background:#f1f5ff; border:1px solid #e7efff; padding:8px 10px; border-radius:8px; cursor:pointer; }
+    .show-qr-btn { margin-top:10px; }
+    .small { font-size:13px; color:#6b7280; }
+  </style>
+</head>
+<body>
+
+<div class="screen active" id="upi-screen">
+  <div class="upi-top">
+    <div class="back" onclick="goBack()">←</div>
+    <div class="title">
+      <div style="font-size:15px">UPI top up</div>
+      <div class="small" id="txnIdSmall"></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:20px;font-weight:700">₹ <span id="upiAmount">0</span></div>
+      <div class="small" id="phoneSmall"></div>
+    </div>
+  </div>
+
+  <div class="amount-box">
+    <div>
+      <div class="small">Select a UPI app</div>
+    </div>
+  </div>
+
+  <div class="apps-grid">
+    <div class="app-tile" onclick="useUpiApp('bhim@upi', 'BHIM')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/8/87/BHIM_UPI_Logo.png" alt="BHIM">
+      <div>BHIM</div>
+    </div>
+    <div class="app-tile" onclick="useUpiApp('gpay@upi', 'Google Pay')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/5/5b/Google_Pay_%28GPay%29_Logo.svg" alt="GPay">
+      <div>Google Pay</div>
+    </div>
+    <div class="app-tile" onclick="useUpiApp('wa@upi', 'WhatsApp')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
+      <div>WhatsApp</div>
+    </div>
+
+    <div class="app-tile" onclick="useUpiApp('paytm@upi', 'Paytm')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Paytm_logo.png" alt="Paytm">
+      <div>Paytm</div>
+    </div>
+    <div class="app-tile" onclick="useUpiApp('phonepe@upi', 'PhonePe')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/8/8a/PhonePe_Logo.png" alt="PhonePe">
+      <div>PhonePe</div>
+    </div>
+    <div class="app-tile" onclick="useUpiApp('other@upi', 'Other Apps')">
+      <img src="https://cdn-icons-png.flaticon.com/512/709/709496.png" alt="Other">
+      <div>Other Apps</div>
+    </div>
+  </div>
+
+  <div style="padding:14px">
+    <div style="font-weight:700; margin-bottom:8px">Or, pay using QR</div>
+
+    <div class="qr-row">
+      <div class="qr-box">
+        <div id="qrcode" style="width:120px;height:120px"></div>
+        <div style="flex:1">
+          <div style="font-weight:700">Scan the QR code using your UPI app</div>
+          <div class="muted">Tap Show QR Code to generate the UPI QR</div>
+
+          <div class="qr-actions">
+            <button class="copy-btn" id="copyUpiBtn" onclick="copyUpi()" style="display:none">Copy UPI ID</button>
+            <button class="primary show-qr-btn" onclick="showQr()">Show QR Code</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="muted">If you complete payment on your phone, go back to the app and confirm.</div>
+  </div>
+</div>
+
+<script>
+/* read params */
+const params = new URLSearchParams(window.location.search);
+const txId = params.get('txId') || '';
+const am = params.get('amount') || params.get('amt') || '0';
+document.getElementById('upiAmount').innerText = am;
+document.getElementById('txnIdSmall').innerText = txId ? ('Order: ' + txId.slice(0,8)) : '';
+
+/* merchant data used in UPI URI; replace with real merchant if needed */
+const merchantUpi = 'acme@upi';
+const merchantName = 'Acme Corp';
+
+let lastGeneratedUpiUri = '';
+
+function goBack(){ window.location.href = 'index.html'; }
+
+/* when user clicks a UPI app tile */
+async function useUpiApp(vpa, label){
+  // show small confirmation then call backend to process
+  const confirmMsg = `Simulate paying ₹${am} using ${label} (${vpa}). Continue?`;
+  if(!confirm(confirmMsg)) return;
+
+  // call backend to process with vpa
+  try {
+    const resp = await fetch(`/api/process/${encodeURIComponent(txId)}`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ vpa })
+    });
+    const j = await resp.json();
+    if(j.status === 'SUCCESS') {
+      window.location.href = 'success.html';
+    } else {
+      window.location.href = 'failure.html';
+    }
+  } catch(e){
+    alert('Network error. Try again.');
+  }
+}
+
+/* generate and display UPI QR code using qrcodejs */
+function showQr(){
+  // build UPI payment URI
+  // UPI URI scheme (simple): upi://pay?pa=<payee address>&pn=<payee name>&am=<amount>&cu=INR&tr=<txId>&tn=<note>
+  const upiUri = `upi://pay?pa=${encodeURIComponent(merchantUpi)}&pn=${encodeURIComponent(merchantName)}&am=${encodeURIComponent(am)}&cu=INR&tr=${encodeURIComponent(txId || '')}&tn=${encodeURIComponent('Order '+(txId||''))}`;
+  lastGeneratedUpiUri = upiUri;
+
+  // clear previous qrcode
+  const qDiv = document.getElementById('qrcode');
+  qDiv.innerHTML = '';
+
+  // create QR
+  new QRCode(qDiv, {
+    text: upiUri,
+    width: 120,
+    height: 120,
+    colorDark : "#000000",
+    colorLight : "#ffffff",
+    correctLevel : QRCode.CorrectLevel.H
+  });
+
+  // show copy button with merchant UPI id
+  const copyBtn = document.getElementById('copyUpiBtn');
+  copyBtn.style.display = 'inline-block';
+  copyBtn.innerText = `Copy: ${merchantUpi}`;
+}
+
+/* copy UPI ID or URI */
+function copyUpi(){
+  if(!lastGeneratedUpiUri){
+    navigator.clipboard.writeText(merchantUpi).then(()=>{ alert('UPI ID copied'); });
+    return;
+  }
+  navigator.clipboard.writeText(lastGeneratedUpiUri).then(()=>{ alert('UPI URI copied'); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment Successful</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="screen active">
+  <div class="header">
+    <div class="logo">✓</div>
+    <h3>Payment Successful</h3>
+    <p class="amount">₹ 6,000</p>
+  </div>
+
+  <div class="content success">
+    <p>Your payment was completed successfully.</p>
+    <p>Thank you for choosing <b>Acme Corp</b>.</p>
+
+    <div style="margin-top:30px">
+      <button onclick="goHome()">Back to Home</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function goHome() {
+  window.location.href = "index.html";
+}
+</script>
+
+</body>
+</html>
